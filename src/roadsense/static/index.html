@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b1220" />
+    <title>RoadSense AI · Traffic intelligence</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/overrides.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="/" aria-label="RoadSense AI home">
+          <span class="brand-mark">R</span>
+          <span><strong>RoadSense</strong><small>TRAFFIC INTELLIGENCE</small></span>
+        </a>
+        <div class="side-label">WORKSPACE</div>
+        <a class="nav-item active" href="#overview"><span class="nav-icon">◫</span> Overview</a>
+        <a class="nav-item" href="#video-panel"><span class="nav-icon">▷</span> Video analyses</a>
+        <div class="sidebar-foot"><span class="status-dot"></span><span>Local analysis engine</span><small>PROTOTYPE</small></div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="breadcrumbs">Workspace <span>/</span> <strong>Overview</strong></div>
+          <div class="topbar-right"><span class="live-pill"><i></i> LOCAL SESSION</span><span class="avatar">RS</span></div>
+        </header>
+
+        <section class="page-heading" id="overview">
+          <div><div class="eyebrow">URBAN TRAFFIC INTELLIGENCE</div><h1>Traffic overview</h1><p>Review vehicle movement and flow from your road footage.</p></div>
+          <button class="button button-secondary" id="refresh-button" type="button"><span>↻</span> Refresh data</button>
+        </section>
+
+        <section class="metrics-grid" aria-label="Analysis summary">
+          <article class="metric-card"><div class="metric-top"><span class="metric-label">TRACK IDS OBSERVED</span><span class="metric-icon cyan">◎</span></div><div class="metric-value" id="metric-tracks">—</div><div class="metric-note">Across the selected analysis</div></article>
+          <article class="metric-card"><div class="metric-top"><span class="metric-label">LINE CROSSINGS</span><span class="metric-icon amber">↗</span></div><div class="metric-value" id="metric-crossings">—</div><div class="metric-note" id="crossing-note">Unique tracked IDs crossing the line</div></article>
+          <article class="metric-card"><div class="metric-top"><span class="metric-label">AVERAGE SPEED</span><span class="metric-icon violet">⌁</span></div><div class="metric-value unavailable">— <small>km/h</small></div><div class="metric-note">Requires road calibration</div></article>
+          <article class="metric-card"><div class="metric-top"><span class="metric-label">TRAFFIC DENSITY</span><span class="metric-icon green">▦</span></div><div class="metric-value unavailable">Not set</div><div class="metric-note">Density rules are not configured</div></article>
+        </section>
+
+        <section class="content-grid" id="video-panel">
+          <article class="panel video-panel">
+            <div class="panel-heading"><div><div class="eyebrow">ANALYSIS PLAYBACK</div><h2 id="selected-title">Select an analysis</h2></div><select id="analysis-select" aria-label="Select analysis"><option value="">Loading analyses…</option></select></div>
+            <div class="video-frame" id="video-frame"><div class="empty-state"><div class="empty-icon">▷</div><strong>No annotated video selected</strong><span>Choose a completed analysis or upload road footage.</span></div><video id="analysis-video" controls playsinline hidden></video></div>
+            <div class="video-meta"><span><i class="meta-dot"></i><span id="analysis-status">Waiting for analysis</span></span><span id="video-spec">Annotated video preview</span></div>
+          </article>
+
+          <article class="panel upload-panel">
+            <div class="panel-heading"><div><div class="eyebrow">NEW ANALYSIS</div><h2>Process road video</h2></div><span class="upload-icon">↑</span></div>
+            <form id="upload-form">
+              <label class="drop-zone" for="video-file"><span class="upload-cloud">⇧</span><strong>Choose a video file</strong><span>MP4, AVI, MOV, MKV or WebM · up to 512 MB</span><input id="video-file" name="file" type="file" accept="video/mp4,video/avi,video/quicktime,video/webm,video/x-matroska,.mkv" required /></label>
+              <div class="form-row"><label>Frame stride<input name="frame_stride" type="number" min="1" value="2" /></label><label>Max frames<input name="max_frames" type="number" min="0" value="300" /></label></div>
+              <p class="privacy-note">CPU preview defaults to 300 sampled frames. Set max frames to 0 for the full clip. Skipping frames can reduce tracking and count accuracy.</p>
+              <details class="advanced-options"><summary>Advanced settings</summary><div class="form-row"><label>Confidence<input name="confidence" type="number" min="0" max="1" step="0.05" value="0.25" /></label><label>Model<input name="model_name" type="text" value="yolo11n.pt" /></label></div><label class="line-field">Count line · normalized x1,y1,x2,y2<input name="count_line" type="text" value="0.05,0.65,0.95,0.65" /></label></details>
+              <button class="button button-primary full-width" id="analyze-button" type="submit"><span>✦</span> Start analysis</button>
+              <div class="job-message" id="job-message" role="status"></div>
+              <div class="progress-wrap" id="job-progress" hidden aria-live="polite">
+                <div class="progress-caption"><span id="progress-stage">Preparing analysis</span><span id="progress-percent">0%</span></div>
+                <div class="progress-track"><div id="progress-fill"></div></div>
+              </div>
+              <p class="privacy-note"><span>⌑</span> Video is processed locally and stored in this project’s data folder.</p>
+            </form>
+          </article>
+        </section>
+
+        <section class="bottom-grid">
+          <article class="panel class-panel"><div class="panel-heading"><div><div class="eyebrow">DETECTION BREAKDOWN</div><h2>Vehicle observations</h2></div><span class="subtle-tag">PER FRAME</span></div><div id="class-breakdown" class="class-breakdown"><div class="muted-empty">Select a completed analysis to view detections.</div></div><p class="panel-footnote">These are detection observations across frames, not unique vehicle totals.</p></article>
+          <article class="panel flow-panel"><div class="panel-heading"><div><div class="eyebrow">DIRECTIONAL FLOW</div><h2>Line crossings</h2></div><span class="flow-icon">⇄</span></div><div class="flow-directions"><div><span class="direction-indicator forward">↗</span><div><small>Negative to positive</small><strong id="flow-forward">—</strong></div></div><div><span class="direction-indicator reverse">↙</span><div><small>Positive to negative</small><strong id="flow-reverse">—</strong></div></div></div><div class="calibration-callout"><span class="info-icon">i</span><span>Speeds are hidden until a camera calibration is available.</span></div></article>
+        </section>
+        <footer class="footer"><span>RoadSense AI <b>·</b> Prototype v0.1</span><span>Estimates are for research and planning, not enforcement.</span></footer>
+      </main>
+    </div>
+    <script src="/app.js" defer></script>
+  </body>
+</html>

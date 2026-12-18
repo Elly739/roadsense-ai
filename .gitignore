@@ -1,0 +1,24 @@
+# Python environments and caches
+.venv/
+__pycache__/
+*.egg-info/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local configuration and generated artifacts
+.env
+outputs/
+models/
+data/samples/
+data/uploads/
+*.pt
+*.onnx
+
+# Editors and operating systems
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini

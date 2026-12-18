@@ -1,0 +1,54 @@
+:root {
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+.brand strong,
+.page-heading h1,
+.metric-value,
+.panel-heading h2,
+.flow-directions strong {
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+.progress-wrap {
+  margin-top: 8px;
+  padding: 9px 10px;
+  border: 1px solid #26374b;
+  border-radius: 6px;
+  background: #0c1725;
+}
+
+.progress-caption {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+  color: #aab8c9;
+  font-size: 9px;
+}
+
+.progress-caption span:last-child {
+  color: #54ccda;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-track {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #243247;
+}
+
+#progress-fill {
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #2c9cb3, #55d4d8);
+  transition: width 0.25s ease;
+}
+
+#analyze-button:disabled {
+  cursor: progress;
+  opacity: 0.72;
+  transform: none;
+}
