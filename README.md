@@ -6,7 +6,7 @@ Speed values are estimates for research and planning. They are not certified mea
 
 ## Current status
 
-The prototype can inspect a video, detect and track vehicles, count track IDs crossing a configurable virtual line, and export annotated video and structured results. Calibrated speed estimation, traffic summaries, API, and dashboard are still future milestones.
+The prototype can inspect a video, detect and track vehicles, count track IDs crossing a configurable virtual line, and review results in a local dashboard. Calibrated speed estimation and configurable density summaries are future milestones.
 
 ## Requirements
 
@@ -22,7 +22,9 @@ python -m pip install --upgrade pip
 python -m pip install -e .
 ```
 
-Install detection dependencies with `python -m pip install -e ".[vision]"`. This installs Ultralytics and its PyTorch dependencies into `.venv`; the first analysis also downloads the model weights. The project environment is isolated in `.venv`; do not use bare `pip` outside an activated environment.
+Install detection dependencies with `python -m pip install -e ".[vision]"`. This installs Ultralytics, its PyTorch dependencies, and the FFmpeg encoder used to create browser-playable H.264 video; the first analysis also downloads model weights. The project environment is isolated in `.venv`; do not use bare `pip` outside an activated environment.
+
+When updating dependencies on Windows, stop the running dashboard with `Ctrl+C` first so the `roadsense.exe` launcher is not locked during installation.
 
 If the Python launcher does not find 3.14, run `py --list` and use an installed version that is 3.11 or newer, for example `py -3.13 -m venv .venv`.
 
@@ -54,7 +56,7 @@ After installing the `vision` extra, run:
 roadsense analyze "$PWD\data\samples\traffic_flow.mp4"
 ```
 
-This uses the small `yolo11n.pt` model and ByteTrack by default. Each run writes an annotated MP4, per-frame `tracks.jsonl`, `crossings.json`, and an updated manifest under `outputs/<analysis-id>/`. It counts each tracked ID at most once when it crosses the configured image-plane line. This is a prototype count: missed detections and ID switches can affect accuracy.
+This uses the small `yolo11n.pt` model and ByteTrack by default. Each run writes an H.264 MP4 for browser playback, per-frame `tracks.jsonl`, `crossings.json`, and an updated manifest under `outputs/<analysis-id>/`. It counts each tracked ID at most once when it crosses the configured image-plane line. This is a prototype count: missed detections and ID switches can affect accuracy.
 
 The default line is `0.05,0.65,0.95,0.65` (normalized `x1,y1,x2,y2`). Adjust it for the camera view with `--count-line`, for example `--count-line 0.1,0.7,0.9,0.7`. Directions are relative to the line orientation in the image, not compass directions. Place the line where vehicles are visible and separated.
 

@@ -18,6 +18,11 @@
   background: #0c1725;
 }
 
+.empty-state[hidden],
+.video-frame video[hidden] {
+  display: none !important;
+}
+
 .progress-caption {
   display: flex;
   justify-content: space-between;

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import colorsys
+import subprocess
 from collections import Counter
 from pathlib import Path
 from time import perf_counter
@@ -90,6 +91,46 @@ def _draw_detections(
     return frame
 
 
+def _transcode_browser_video(source: Path, destination: Path) -> None:
+    """Encode an H.264 MP4 that current browsers can play inline."""
+    try:
+        import imageio_ffmpeg
+    except ImportError as exc:
+        raise ImportError('browser-playable video output requires imageio-ffmpeg; install it with: python -m pip install -e ".[vision]"') from exc
+
+    result = subprocess.run(
+        [
+            imageio_ffmpeg.get_ffmpeg_exe(),
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-i",
+            str(source),
+            "-an",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            "-crf",
+            "24",
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
+            str(destination),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0 or not destination.is_file() or destination.stat().st_size == 0:
+        destination.unlink(missing_ok=True)
+        details = (result.stderr or "ffmpeg failed without details").strip()[-1200:]
+        raise RuntimeError(f"could not create browser-playable H.264 video: {details}")
+    source.unlink(missing_ok=True)
+
+
 def analyze_video(
     video_path: Path,
     output_parent: Path,
@@ -156,11 +197,12 @@ def analyze_video(
         capture.release()
         raise ValueError("video has no usable frame rate; cannot write annotated output")
 
+    intermediate_video = run_dir / "annotated_source.mp4"
     output_video = run_dir / "annotated.mp4"
     track_file = run_dir / "tracks.jsonl"
     output_fps = fps / frame_stride
     writer = cv2.VideoWriter(
-        str(output_video), cv2.VideoWriter_fourcc(*"mp4v"), output_fps, (width, height)
+        str(intermediate_video), cv2.VideoWriter_fourcc(*"mp4v"), output_fps, (width, height)
     )
     if not writer.isOpened():
         capture.release()
@@ -249,9 +291,12 @@ def analyze_video(
         capture.release()
         writer.release()
 
+    if on_progress:
+        on_progress(0.975, "encoding", "Encoding browser-compatible video")
+    _transcode_browser_video(intermediate_video, output_video)
     elapsed = perf_counter() - started
     if on_progress:
-        on_progress(0.99, "finalizing", "Saving annotated video and traffic results")
+        on_progress(0.99, "finalizing", "Saving traffic results")
     manifest["status"] = "tracking_complete"
     manifest["processing"] = {
         "stage": "vehicle_detection_and_tracking",
@@ -264,6 +309,7 @@ def analyze_video(
         "frames_processed": frame_count,
         "processing_seconds": round(elapsed, 3),
         "processing_fps": round(frame_count / elapsed, 3) if frame_count and elapsed > 0 else 0,
+        "video_codec": "H.264 / AVC, yuv420p",
         "observations_written": observation_count,
         "unique_track_ids": len(unique_tracks),
         "line_count": {

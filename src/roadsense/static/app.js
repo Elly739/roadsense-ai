@@ -86,10 +86,19 @@ async function loadAnalysis(id) {
 function showVideoUnavailable() {
   video.hidden = true;
   video.removeAttribute("src");
+  video.load();
   emptyState.hidden = false;
   emptyState.querySelector("strong").textContent = "No annotated video in this run";
   emptyState.querySelector("span").textContent = "Run vehicle analysis to create a playback artifact.";
 }
+
+video.addEventListener("error", () => {
+  if (video.hidden) return;
+  video.hidden = true;
+  emptyState.hidden = false;
+  emptyState.querySelector("strong").textContent = "This browser could not play the video";
+  emptyState.querySelector("span").textContent = "Try a current browser or select a different analysis.";
+});
 
 function renderClasses(distribution) {
   const container = $("#class-breakdown");
