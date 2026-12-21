@@ -37,6 +37,32 @@
   touch-action: none;
 }
 
+.draw-hint {
+  position: absolute;
+  z-index: 5;
+  top: 12px;
+  left: 50%;
+  max-width: calc(100% - 24px);
+  transform: translateX(-50%);
+  padding: 9px 13px;
+  border: 1px solid #6ddde7;
+  border-radius: 7px;
+  background: #07131feF;
+  box-shadow: 0 5px 20px #0008;
+  color: #e3fdff;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .25px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.draw-hint[hidden] { display: none !important; }
+.gate-button:not(:disabled):hover { border-color: #49cbd7; color: #e6fcff; }
+.gate-button:disabled { opacity: .5; cursor: not-allowed; }
+#save-calibration:not(:disabled) { cursor: pointer; }
+#save-calibration:disabled { opacity: .48; cursor: not-allowed; }
+
 .speed-calibration {
   margin-top: 15px;
   padding: 14px;
@@ -94,7 +120,7 @@
 .gate-copy strong { display: block; color: #d7e0ec; font-size: 9px; }
 .gate-copy small { display: block; max-width: 110px; overflow: hidden; color: #72839a; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; }
 .gate-button { padding: 7px 9px; font-size: 8px; white-space: nowrap; }
-.gate-button:disabled, #save-calibration:disabled { opacity: .42; cursor: not-allowed; transform: none; }
+.gate-button:disabled, #save-calibration:disabled { transform: none; }
 
 .calibration-submit {
   display: flex;

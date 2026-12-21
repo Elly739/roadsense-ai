@@ -8,6 +8,7 @@ let selectedAnalysisId = null;
 let calibrationGates = { gate_a: null, gate_b: null };
 let activeGate = null;
 let dragStart = null;
+let speedSummaryAvailable = false;
 
 function number(value) {
   return Number.isFinite(Number(value)) ? Number(value).toLocaleString() : "—";
@@ -56,6 +57,8 @@ function showEmpty() {
   $("#flow-forward").textContent = "—";
   $("#flow-reverse").textContent = "—";
   selectedAnalysisId = null;
+  speedSummaryAvailable = false;
+  setDrawHint("");
   calibrationGates = { gate_a: null, gate_b: null };
   $("#distance-m").value = "";
   updateCalibrationControls(false);
@@ -73,6 +76,7 @@ async function loadAnalysis(id) {
   const directions = lineCount.directions || {};
   const output = processing.outputs || {};
   selectedAnalysisId = id;
+  speedSummaryAvailable = Number(processing.speed_summary?.sample_count || 0) > 0;
 
   $("#selected-title").textContent = item.input?.filename || `Analysis ${id.slice(0, 8)}`;
   $("#analysis-status").textContent = (item.status || "unknown").replaceAll("_", " ");
@@ -90,6 +94,7 @@ async function loadAnalysis(id) {
   dragStart = null;
   calibrationCanvas.hidden = !(calibrationGates.gate_a || calibrationGates.gate_b);
   calibrationCanvas.classList.remove("active");
+  setDrawHint("");
   $("#distance-m").value = processing.speed_calibration?.distance_m ?? "";
   updateCalibrationControls(Boolean(output.tracks && output.annotated_video));
   $("#calibration-message").className = "calibration-message";
@@ -103,6 +108,7 @@ async function loadAnalysis(id) {
     video.hidden = false;
     emptyState.hidden = true;
     video.load();
+    updateCalibrationControls();
   } else {
     showVideoUnavailable();
     updateCalibrationControls(false);
@@ -113,6 +119,7 @@ function showVideoUnavailable() {
   video.hidden = true;
   calibrationCanvas.hidden = true;
   calibrationCanvas.classList.remove("active");
+  setDrawHint("");
   video.removeAttribute("src");
   video.load();
   emptyState.hidden = false;
@@ -137,12 +144,29 @@ const calibrationCanvas = $("#calibration-canvas");
 const videoFrame = $("#video-frame");
 
 function updateCalibrationControls(hasVideo = Boolean(selectedAnalysisId && !video.hidden)) {
-  const ready = Boolean(selectedAnalysisId && hasVideo);
-  $("#gate-a-button").disabled = !ready;
-  $("#gate-b-button").disabled = !ready;
-  $("#save-calibration").disabled = !ready || !calibrationGates.gate_a || !calibrationGates.gate_b || Number($("#distance-m").value) <= 0;
-  $("#gate-a-state").textContent = calibrationGates.gate_a ? "Placed · drag to adjust" : "Not placed";
-  $("#gate-b-state").textContent = calibrationGates.gate_b ? "Placed · drag to adjust" : "Not placed";
+  const ready = Boolean(selectedAnalysisId && hasVideo && video.readyState >= HTMLMediaElement.HAVE_METADATA);
+  const available = Boolean(selectedAnalysisId && hasVideo);
+  $("#gate-a-button").disabled = !available;
+  $("#gate-b-button").disabled = !available;
+  const distance = Number($("#distance-m").value);
+  const hasDistance = Number.isFinite(distance) && distance > 0 && distance <= 10000;
+  $("#save-calibration").disabled = !available;
+  $("#gate-a-state").textContent = calibrationGates.gate_a ? "Placed · click to replace" : "Not placed";
+  $("#gate-b-state").textContent = calibrationGates.gate_b ? "Placed · click to replace" : "Not placed";
+  if (selectedAnalysisId && hasVideo && !ready) {
+    $("#calibration-message").textContent = "Loading video dimensions… Gate drawing will be available when the preview is ready.";
+  }
+  $("#save-calibration").title = !ready
+    ? "Wait for the video preview to load"
+    : !calibrationGates.gate_a || !calibrationGates.gate_b
+      ? "Place both gates on the video first"
+      : !hasDistance ? "Enter a measured distance between 0 and 10,000 metres" : "Calculate average segment speeds";
+}
+
+function setDrawHint(text) {
+  const hint = $("#draw-hint");
+  hint.textContent = text;
+  hint.hidden = !text;
 }
 
 function videoContentRect() {
@@ -158,6 +182,15 @@ function pointerToNormalized(clientX, clientY) {
   const content = videoContentRect();
   if (!content || clientX < content.left || clientX > content.left + content.width || clientY < content.top || clientY > content.top + content.height) return null;
   return [(clientX - content.left) / content.width, (clientY - content.top) / content.height];
+}
+
+function pointerToNormalizedClamped(clientX, clientY) {
+  const content = videoContentRect();
+  if (!content) return null;
+  return [
+    Math.max(0, Math.min(1, (clientX - content.left) / content.width)),
+    Math.max(0, Math.min(1, (clientY - content.top) / content.height)),
+  ];
 }
 
 function normalizedToCanvas(point) {
@@ -213,14 +246,19 @@ function drawCalibration(preview = null) {
 }
 
 function beginGatePlacement(key) {
-  if (!selectedAnalysisId || video.hidden) return;
+  if (!selectedAnalysisId || video.hidden || video.readyState < HTMLMediaElement.HAVE_METADATA) {
+    $("#calibration-message").textContent = "Wait for the video preview to finish loading, then place the gate.";
+    return;
+  }
   activeGate = key;
   dragStart = null;
   calibrationCanvas.hidden = false;
   calibrationCanvas.classList.add("active");
   drawCalibration();
   $("#calibration-message").className = "calibration-message";
-  $("#calibration-message").textContent = `Draw gate ${key === "gate_a" ? "A" : "B"}: click and drag across a lane.`;
+  const label = key === "gate_a" ? "A" : "B";
+  $("#calibration-message").textContent = `Drawing gate ${label}: drag from one side of the lane to the other.`;
+  setDrawHint(`DRAW GATE ${label} · drag across the lane · Esc to cancel`);
 }
 
 calibrationCanvas.addEventListener("pointerdown", (event) => {
@@ -234,13 +272,13 @@ calibrationCanvas.addEventListener("pointerdown", (event) => {
 
 calibrationCanvas.addEventListener("pointermove", (event) => {
   if (!activeGate || !dragStart) return;
-  const point = pointerToNormalized(event.clientX, event.clientY);
+  const point = pointerToNormalizedClamped(event.clientX, event.clientY);
   if (point) drawCalibration(point);
 });
 
 calibrationCanvas.addEventListener("pointerup", (event) => {
   if (!activeGate || !dragStart) return;
-  const point = pointerToNormalized(event.clientX, event.clientY);
+  const point = pointerToNormalizedClamped(event.clientX, event.clientY);
   if (!point) return;
   if (Math.hypot(point[0] - dragStart[0], point[1] - dragStart[1]) < 0.015) {
     $("#calibration-message").textContent = "Drag across the lane to draw a gate line.";
@@ -248,26 +286,71 @@ calibrationCanvas.addEventListener("pointerup", (event) => {
     return;
   }
   calibrationGates[activeGate] = [...dragStart, ...point];
+  const placed = activeGate;
+  dragStart = null;
+  activeGate = placed === "gate_a" && !calibrationGates.gate_b ? "gate_b" : null;
+  calibrationCanvas.classList.toggle("active", Boolean(activeGate));
+  updateCalibrationControls();
+  drawCalibration();
+  if (activeGate) {
+    $("#calibration-message").textContent = "Gate A saved. Now draw gate B across the same lane.";
+    setDrawHint("GATE A SAVED · DRAW GATE B ACROSS THE SAME LANE");
+  } else if (calibrationGates.gate_a && calibrationGates.gate_b) {
+    $("#calibration-message").textContent = "Both gates are placed. Enter their measured distance to calculate speed.";
+    setDrawHint("");
+  } else {
+    $("#calibration-message").textContent = `Gate ${placed === "gate_a" ? "A" : "B"} saved. Place the other gate across the same lane.`;
+    setDrawHint("");
+  }
+});
+
+calibrationCanvas.addEventListener("pointercancel", () => {
+  dragStart = null;
+  drawCalibration();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !activeGate) return;
   activeGate = null;
   dragStart = null;
   calibrationCanvas.classList.remove("active");
-  updateCalibrationControls();
+  setDrawHint("");
   drawCalibration();
-  $("#calibration-message").textContent = "Gate saved. Place the other gate across the same lane.";
+  $("#calibration-message").textContent = "Gate placement cancelled. Choose a gate to continue.";
 });
 
 $("#gate-a-button").addEventListener("click", () => beginGatePlacement("gate_a"));
 $("#gate-b-button").addEventListener("click", () => beginGatePlacement("gate_b"));
 $("#distance-m").addEventListener("input", updateCalibrationControls);
-video.addEventListener("loadedmetadata", drawCalibration);
+video.addEventListener("loadedmetadata", () => {
+  updateCalibrationControls();
+  drawCalibration();
+  if (!speedSummaryAvailable && !calibrationGates.gate_a && !calibrationGates.gate_b) {
+    $("#calibration-message").textContent = "Video ready. Choose Draw on video for gate A to begin.";
+  }
+});
+video.addEventListener("loadstart", () => {
+  updateCalibrationControls();
+  $("#calibration-message").textContent = "Loading video preview…";
+});
 window.addEventListener("resize", drawCalibration);
 
 $("#save-calibration").addEventListener("click", async () => {
   const distance = Number($("#distance-m").value);
   const message = $("#calibration-message");
-  if (!Number.isFinite(distance) || distance <= 0 || distance > 10000 || !calibrationGates.gate_a || !calibrationGates.gate_b) {
+  if (!selectedAnalysisId || video.hidden || video.readyState < HTMLMediaElement.HAVE_METADATA) {
+    message.className = "calibration-message";
+    message.textContent = "Wait for the selected video preview to load before calculating.";
+    return;
+  }
+  if (!calibrationGates.gate_a || !calibrationGates.gate_b) {
+    message.className = "calibration-message";
+    message.textContent = `Place gate ${!calibrationGates.gate_a ? "A" : "B"} on the video first.`;
+    return;
+  }
+  if (!Number.isFinite(distance) || distance <= 0 || distance > 10000) {
     message.className = "calibration-message error";
-    message.textContent = "Draw both gates and enter a measured distance greater than 0 and at most 10,000 metres.";
+    message.textContent = "Enter the measured distance between the gates (greater than 0 and at most 10,000 metres).";
     return;
   }
   const button = $("#save-calibration");
@@ -298,9 +381,17 @@ $("#save-calibration").addEventListener("click", async () => {
 video.addEventListener("error", () => {
   if (video.hidden) return;
   video.hidden = true;
+  calibrationCanvas.hidden = true;
+  calibrationCanvas.classList.remove("active");
+  activeGate = null;
+  dragStart = null;
   emptyState.hidden = false;
   emptyState.querySelector("strong").textContent = "This browser could not play the video";
   emptyState.querySelector("span").textContent = "Try a current browser or select a different analysis.";
+  setDrawHint("");
+  updateCalibrationControls(false);
+  $("#calibration-message").className = "calibration-message error";
+  $("#calibration-message").textContent = "The preview did not load, so calibration is unavailable. Refresh or select another analysis.";
 });
 
 function renderClasses(distribution) {

@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0b1220" />
     <title>RoadSense AI · Traffic intelligence</title>
     <link rel="stylesheet" href="/styles.css" />
-    <link rel="stylesheet" href="/overrides.css" />
+    <link rel="stylesheet" href="/overrides.css?v=calibration-2" />
   </head>
   <body>
     <div class="app-shell">
@@ -42,16 +42,16 @@
         <section class="content-grid" id="video-panel">
           <article class="panel video-panel">
             <div class="panel-heading"><div><div class="eyebrow">ANALYSIS PLAYBACK</div><h2 id="selected-title">Select an analysis</h2></div><select id="analysis-select" aria-label="Select analysis"><option value="">Loading analyses…</option></select></div>
-            <div class="video-frame" id="video-frame"><div class="empty-state"><div class="empty-icon">▷</div><strong>No annotated video selected</strong><span>Choose a completed analysis or upload road footage.</span></div><video id="analysis-video" controls playsinline hidden></video><canvas id="calibration-canvas" hidden aria-label="Draw a calibration gate over the video"></canvas></div>
+            <div class="video-frame" id="video-frame"><div class="empty-state"><div class="empty-icon">▷</div><strong>No annotated video selected</strong><span>Choose a completed analysis or upload road footage.</span></div><video id="analysis-video" controls playsinline hidden></video><canvas id="calibration-canvas" hidden aria-label="Draw a calibration gate over the video"></canvas><div class="draw-hint" id="draw-hint" hidden aria-live="polite"></div></div>
             <div class="video-meta"><span><i class="meta-dot"></i><span id="analysis-status">Waiting for analysis</span></span><span id="video-spec">Annotated video preview</span></div>
             <section class="speed-calibration" aria-labelledby="calibration-title">
               <div class="panel-heading"><div><div class="eyebrow">MEASUREMENT SETUP</div><h2 id="calibration-title">Calibrate average speed</h2></div><span class="subtle-tag">TWO-GATE METHOD</span></div>
-              <p class="calibration-help">Place two lines across one lane, then enter the measured road distance between them. Use a surveyed or otherwise known distance; the stock sample has no speed reference.</p>
+              <p class="calibration-help">Step 1: draw two lines across the same lane in the order vehicles pass them. Step 2: enter the measured distance between the lines. Step 3: calculate. Use a known road distance; the sample clip has no speed reference.</p>
               <div class="gate-grid">
                 <div class="gate-control"><div class="gate-copy"><span class="gate-token gate-a">A</span><div><strong>First gate</strong><small id="gate-a-state">Not placed</small></div></div><button class="button button-secondary gate-button" id="gate-a-button" type="button" disabled>Draw on video</button></div>
                 <div class="gate-control"><div class="gate-copy"><span class="gate-token gate-b">B</span><div><strong>Second gate</strong><small id="gate-b-state">Not placed</small></div></div><button class="button button-secondary gate-button" id="gate-b-button" type="button" disabled>Draw on video</button></div>
               </div>
-              <div class="calibration-submit"><label>Measured distance between gates<input id="distance-m" type="number" min="0.1" max="10000" step="0.1" placeholder="e.g. 20" /><span>metres</span></label><button class="button button-primary" id="save-calibration" type="button" disabled>Calculate speed</button></div>
+              <div class="calibration-submit"><label for="distance-m">Distance between gates<input id="distance-m" type="number" min="0.1" max="10000" step="0.1" placeholder="e.g. 20" /><span>metres</span></label><button class="button button-primary" id="save-calibration" type="button" disabled>Calculate speed</button></div>
               <div class="calibration-message" id="calibration-message" role="status">Select an analysis with tracked vehicles to place gates.</div>
             </section>
           </article>
@@ -81,6 +81,6 @@
         <footer class="footer"><span>RoadSense AI <b>·</b> Prototype v0.1</span><span>Estimates are for research and planning, not enforcement.</span></footer>
       </main>
     </div>
-    <script src="/app.js" defer></script>
+    <script src="/app.js?v=calibration-2" defer></script>
   </body>
 </html>
