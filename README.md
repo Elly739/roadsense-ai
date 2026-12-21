@@ -6,7 +6,7 @@ Speed values are estimates for research and planning. They are not certified mea
 
 ## Current status
 
-The prototype can inspect a video, detect and track vehicles, count track IDs crossing a configurable virtual line, and review results in a local dashboard. Calibrated speed estimation and configurable density summaries are future milestones.
+The prototype can inspect a video, detect and track vehicles, count track IDs crossing a configurable virtual line, review results in a local dashboard, and estimate average speeds between two measured gates.
 
 ## Requirements
 
@@ -78,6 +78,10 @@ roadsense serve
 ```
 
 Open http://127.0.0.1:8000. The dashboard lists analyses in `outputs/`, plays annotated video, shows track and line-crossing summaries, and lets you upload a clip for a new analysis. Processing stays on this computer. The first dashboard version is served directly by FastAPI and does not need Node.js.
+
+### Calibrate average segment speed
+
+Open a completed analysis and use **Calibrate average speed** below its video. Draw two lines across the same lane in the order vehicles encounter them, enter the measured road distance between the lines, and calculate. The result is the average speed over that segment for tracked vehicles that cross both gates. For the clearest timing, analyze with `--frame-stride 1`; sparse sampling increases uncertainty. The estimator currently uses original frame indices and reported FPS, so variable-frame-rate footage may have timing error. The dashboard reports speed as an estimate, never as an enforcement measurement. The supplied sample has no measured road distance, so it cannot provide a defensible speed by itself.
 
 ## Planned pipeline
 

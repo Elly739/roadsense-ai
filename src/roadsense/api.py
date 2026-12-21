@@ -13,7 +13,9 @@ from typing import Any
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
+from roadsense.speed import estimate_segment_speeds
 from roadsense.tracking import analyze_video
 
 
@@ -23,12 +25,18 @@ UPLOAD_DIR = PROJECT_ROOT / "data" / "uploads"
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 MAX_UPLOAD_BYTES = 512 * 1024 * 1024
 ALLOWED_SUFFIXES = {".mp4", ".avi", ".mov", ".mkv", ".webm"}
-ALLOWED_ARTIFACTS = {"annotated.mp4", "tracks.jsonl", "crossings.json"}
+ALLOWED_ARTIFACTS = {"annotated.mp4", "tracks.jsonl", "crossings.json", "speeds.json"}
 
 app = FastAPI(title="RoadSense AI", version="0.1.0")
 _pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="roadsense-analysis")
 _jobs: dict[str, dict[str, Any]] = {}
 _jobs_lock = threading.Lock()
+
+
+class SpeedCalibrationRequest(BaseModel):
+    distance_m: float = Field(gt=0, le=10000)
+    gate_a: tuple[float, float, float, float]
+    gate_b: tuple[float, float, float, float]
 
 
 def _safe_analysis_dir(analysis_id: str) -> Path:
@@ -122,6 +130,52 @@ def get_artifact(analysis_id: str, filename: str) -> FileResponse:
         media_type=media_type,
         filename=None if filename.endswith(".mp4") else filename,
     )
+
+
+@app.post("/api/v1/analyses/{analysis_id}/speed-calibration")
+def calibrate_analysis_speed(analysis_id: str, calibration: SpeedCalibrationRequest) -> dict[str, Any]:
+    directory = _safe_analysis_dir(analysis_id)
+    manifest_path = directory / "manifest.json"
+    tracks_path = directory / "tracks.jsonl"
+    if not manifest_path.is_file() or not tracks_path.is_file():
+        raise HTTPException(status_code=409, detail="Run vehicle analysis before calibrating speed")
+
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise HTTPException(status_code=500, detail="Analysis manifest could not be read") from exc
+    video = manifest.get("video", {})
+    processing = manifest.get("processing", {})
+    try:
+        summary = estimate_segment_speeds(
+            tracks_path,
+            width=int(video["width_px"]),
+            height=int(video["height_px"]),
+            fps=float(video["reported_fps"]),
+            distance_m=calibration.distance_m,
+            gate_a=calibration.gate_a,
+            gate_b=calibration.gate_b,
+            frame_stride=int(processing.get("frame_stride", 1)),
+        )
+    except (KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    config = {
+        "method": "two_gate_average_segment_speed",
+        "distance_m": calibration.distance_m,
+        "gate_a": list(calibration.gate_a),
+        "gate_b": list(calibration.gate_b),
+        "timestamp_basis": summary["timestamp_basis"],
+    }
+    (directory / "speeds.json").write_text(
+        json.dumps({"calibration": config, "summary": summary}, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    manifest["processing"]["speed_calibration"] = config
+    manifest["processing"]["speed_summary"] = summary
+    manifest["processing"].setdefault("outputs", {})["speeds"] = "speeds.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    return {"calibration": config, "summary": summary}
 
 
 @app.post("/api/v1/jobs", status_code=202)

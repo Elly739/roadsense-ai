@@ -94,7 +94,7 @@ Add the detector adapter, vehicle class mapping, ByteTrack integration, annotati
 
 ### 3. Calibrated speed and counting
 
-Add calibration authoring/validation, homography conversion, line-to-line speed mode, track quality rules, smoothing, and directed virtual-line counting.
+Add calibration authoring/validation, homography conversion, line-to-line speed mode, track quality rules, smoothing, and directed virtual-line counting. **Current implementation:** dashboard supports two image-plane gates and a measured distance, computes per-track and aggregate segment speeds from crossing times, saves the calibration and results in the analysis manifest, and labels sparse frame sampling in its quality note.
 
 **Exit:** synthetic/unit cases validate geometry and timing; on a manually measured clip, report speed MAE and bias only for eligible vehicles, plus sample count and exclusions. Set an initial target after the baseline is measured; 5 km/h MAE is a stretch target for suitable, well-calibrated footage, not a promise.
 
