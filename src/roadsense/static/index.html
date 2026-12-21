@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0b1220" />
     <title>RoadSense AI · Traffic intelligence</title>
     <link rel="stylesheet" href="/styles.css" />
-    <link rel="stylesheet" href="/overrides.css?v=calibration-2" />
+    <link rel="stylesheet" href="/overrides.css?v=speed-results-1" />
   </head>
   <body>
     <div class="app-shell">
@@ -53,6 +53,18 @@
               </div>
               <div class="calibration-submit"><label for="distance-m">Distance between gates<input id="distance-m" type="number" min="0.1" max="10000" step="0.1" placeholder="e.g. 20" /><span>metres</span></label><button class="button button-primary" id="save-calibration" type="button" disabled>Calculate speed</button></div>
               <div class="calibration-message" id="calibration-message" role="status">Select an analysis with tracked vehicles to place gates.</div>
+              <section class="speed-results" aria-labelledby="speed-results-title" aria-live="polite">
+                <div class="speed-results-heading"><div><div class="eyebrow">CALCULATION OUTPUT</div><h3 id="speed-results-title">Vehicle speeds</h3></div><span id="speed-result-count" class="subtle-tag">Not calculated</span></div>
+                <p class="speed-results-empty" id="speed-results-empty">Complete the two-gate calibration to see the measured segment speeds here.</p>
+                <div class="speed-summary-grid" id="speed-summary-grid" hidden>
+                  <div><span>Average</span><strong id="speed-average">—</strong></div>
+                  <div><span>Median</span><strong id="speed-median">—</strong></div>
+                  <div><span>Highest</span><strong id="speed-maximum">—</strong></div>
+                </div>
+                <div class="speed-table-wrap" id="speed-table-wrap" hidden>
+                  <table class="speed-table"><thead><tr><th>Track</th><th>Vehicle</th><th>Speed</th><th>Travel time</th><th>Direction</th></tr></thead><tbody id="speed-table-body"></tbody></table>
+                </div>
+              </section>
             </section>
           </article>
 
@@ -81,6 +93,6 @@
         <footer class="footer"><span>RoadSense AI <b>·</b> Prototype v0.1</span><span>Estimates are for research and planning, not enforcement.</span></footer>
       </main>
     </div>
-    <script src="/app.js?v=calibration-2" defer></script>
+    <script src="/app.js?v=speed-results-1" defer></script>
   </body>
 </html>

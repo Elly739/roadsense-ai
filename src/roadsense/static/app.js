@@ -54,6 +54,7 @@ function showEmpty() {
   $("#metric-tracks").textContent = "—";
   $("#metric-crossings").textContent = "—";
   setSpeedMetric(null);
+  renderSpeedResults(null);
   $("#flow-forward").textContent = "—";
   $("#flow-reverse").textContent = "—";
   selectedAnalysisId = null;
@@ -87,6 +88,7 @@ async function loadAnalysis(id) {
   $("#flow-forward").textContent = number(directions.negative_to_positive);
   $("#flow-reverse").textContent = number(directions.positive_to_negative);
   setSpeedMetric(processing.speed_summary || null);
+  renderSpeedResults(processing.speed_summary || null);
   calibrationGates = processing.speed_calibration
     ? { gate_a: processing.speed_calibration.gate_a, gate_b: processing.speed_calibration.gate_b }
     : { gate_a: null, gate_b: null };
@@ -138,6 +140,59 @@ function setSpeedMetric(summary) {
   value.append(unit);
   if (hasEstimate) note.textContent = `${number(summary.sample_count)} vehicles · segment average`;
   else note.textContent = summary ? `No valid tracks across both gates · ${number(summary.rejected_track_pairs)} rejected` : "Requires a measured road segment";
+}
+
+function renderSpeedResults(summary) {
+  const empty = $("#speed-results-empty");
+  const count = $("#speed-result-count");
+  const summaryGrid = $("#speed-summary-grid");
+  const tableWrap = $("#speed-table-wrap");
+  const body = $("#speed-table-body");
+  body.replaceChildren();
+  const rows = Array.isArray(summary?.vehicles) ? summary.vehicles : [];
+
+  if (!summary) {
+    count.textContent = "Not calculated";
+    empty.hidden = false;
+    empty.textContent = "Complete the two-gate calibration to see the measured segment speeds here.";
+    summaryGrid.hidden = true;
+    tableWrap.hidden = true;
+    return;
+  }
+
+  if (rows.length === 0) {
+    count.textContent = "0 vehicles";
+    empty.hidden = false;
+    empty.textContent = "No tracked vehicles crossed both gates. Check that the gates span the same lane and re-run analysis with frame stride 1 for more crossing observations.";
+    summaryGrid.hidden = true;
+    tableWrap.hidden = true;
+    return;
+  }
+
+  count.textContent = `${number(rows.length)} vehicles`;
+  empty.hidden = true;
+  summaryGrid.hidden = false;
+  tableWrap.hidden = false;
+  $("#speed-average").textContent = `${Number(summary.average_kmh).toFixed(1)} km/h`;
+  $("#speed-median").textContent = `${Number(summary.median_kmh).toFixed(1)} km/h`;
+  $("#speed-maximum").textContent = `${Number(summary.max_kmh).toFixed(1)} km/h`;
+
+  for (const vehicle of rows) {
+    const row = document.createElement("tr");
+    const direction = vehicle.direction === "gate_a_to_gate_b" ? "A → B" : "B → A";
+    for (const value of [
+      `#${vehicle.track_id}`,
+      vehicle.class_name || "Vehicle",
+      `${Number(vehicle.speed_kmh).toFixed(1)} km/h`,
+      `${Number(vehicle.elapsed_seconds).toFixed(2)} s`,
+      direction,
+    ]) {
+      const cell = document.createElement("td");
+      cell.textContent = value;
+      row.append(cell);
+    }
+    body.append(row);
+  }
 }
 
 const calibrationCanvas = $("#calibration-canvas");
