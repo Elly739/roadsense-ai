@@ -15,6 +15,12 @@ function number(value) {
   return Number.isFinite(Number(value)) ? Number(value).toLocaleString() : "—";
 }
 
+function formatSpeed(value) {
+  const speed = Number(value);
+  if (!Number.isFinite(speed)) return "— km/h";
+  return `${speed.toFixed(speed > 0 && speed < 1 ? 2 : 1)} km/h`;
+}
+
 function optionLabel(item) {
   const date = item.created_at_utc ? new Date(item.created_at_utc).toLocaleString() : item.analysis_id;
   return `${date} · ${item.status || "unknown"}`;
@@ -135,7 +141,7 @@ function setSpeedMetric(summary) {
   const note = $("#speed-note");
   value.replaceChildren();
   const hasEstimate = summary && Number(summary.sample_count) > 0 && Number.isFinite(Number(summary.average_kmh));
-  value.append(document.createTextNode(hasEstimate ? `${Number(summary.average_kmh).toFixed(1)} ` : "— "));
+  value.append(document.createTextNode(hasEstimate ? `${formatSpeed(summary.average_kmh).replace(" km/h", "")} ` : "— "));
   const unit = document.createElement("small");
   unit.textContent = "km/h";
   value.append(unit);
@@ -177,9 +183,9 @@ function renderSpeedResults(summary) {
   empty.hidden = true;
   summaryGrid.hidden = false;
   tableWrap.hidden = false;
-  $("#speed-average").textContent = `${Number(summary.average_kmh).toFixed(1)} km/h`;
-  $("#speed-median").textContent = `${Number(summary.median_kmh).toFixed(1)} km/h`;
-  $("#speed-maximum").textContent = `${Number(summary.max_kmh).toFixed(1)} km/h`;
+  $("#speed-average").textContent = formatSpeed(summary.average_kmh);
+  $("#speed-median").textContent = formatSpeed(summary.median_kmh);
+  $("#speed-maximum").textContent = formatSpeed(summary.max_kmh);
 
   for (const vehicle of rows) {
     const row = document.createElement("tr");
@@ -187,7 +193,7 @@ function renderSpeedResults(summary) {
     for (const value of [
       `#${vehicle.track_id}`,
       vehicle.class_name || "Vehicle",
-      `${Number(vehicle.speed_kmh).toFixed(1)} km/h`,
+      formatSpeed(vehicle.speed_kmh),
       `${Number(vehicle.elapsed_seconds).toFixed(2)} s`,
       direction,
     ]) {
