@@ -94,7 +94,7 @@ Add the detector adapter, vehicle class mapping, ByteTrack integration, annotati
 
 ### 3. Calibrated speed and counting
 
-Add calibration authoring/validation, homography conversion, line-to-line speed mode, track quality rules, smoothing, and directed virtual-line counting. **Current implementation:** dashboard supports two image-plane gates and a measured distance, computes per-track and aggregate segment speeds from crossing times, saves the calibration and results in the analysis manifest, and labels sparse frame sampling in its quality note.
+Add calibration authoring/validation, homography conversion, line-to-line speed mode, track quality rules, smoothing, and directed virtual-line counting. **Current implementation:** the dashboard supports two image-plane gates and a measured distance, computes and saves per-track and aggregate segment speeds, and reports gate A, gate B, and matched tracking-ID counts. The `evaluate-speed` CLI compares estimates with independent per-track reference measurements and reports MAE and signed bias.
 
 **Exit:** synthetic/unit cases validate geometry and timing; on a manually measured clip, report speed MAE and bias only for eligible vehicles, plus sample count and exclusions. Set an initial target after the baseline is measured; 5 km/h MAE is a stretch target for suitable, well-calibrated footage, not a promise.
 
@@ -143,4 +143,4 @@ Live CCTV/IP camera ingestion, license plate recognition, automated enforcement,
 
 ## Current status and next task
 
-The video inspection CLI now writes a source-hashed manifest, and the `analyze` command has been added for YOLO vehicle detection, ByteTrack IDs, annotated video, and JSONL observations. Next, install the optional vision dependencies in the project virtual environment and run `analyze` on the documented sample clip. Review output quality before implementing counting and calibrated speed; this sample has no speed ground truth.
+The local prototype now supports video inspection, YOLO vehicle detection, ByteTrack IDs, annotated playback, line counts, dashboard uploads, two-gate average speed estimates, and speed-result review in the dashboard and manifests. The next task is to collect independent speed references for several vehicles on a clip with a physically measured gate distance, run `roadsense evaluate-speed`, and record matched sample count, MAE, bias, and tracking exclusions. The bundled sample has no measured speed ground truth, so it cannot validate accuracy.

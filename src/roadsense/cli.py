@@ -52,6 +52,11 @@ def _parser() -> argparse.ArgumentParser:
         help="virtual count line as normalized x1,y1,x2,y2 (default: 0.05,0.65,0.95,0.65)",
     )
 
+    evaluate = commands.add_parser("evaluate-speed", help="compare estimated speeds with reference measurements")
+    evaluate.add_argument("manifest", type=Path, help="analysis manifest with calibrated speed estimates")
+    evaluate.add_argument("reference_csv", type=Path, help="CSV with track_id,reference_speed_kmh columns")
+    evaluate.add_argument("--output", type=Path, help="optional path to save the evaluation JSON report")
+
     serve = commands.add_parser("serve", help="start the local RoadSense dashboard")
     serve.add_argument("--host", default="127.0.0.1", help="bind address (default: localhost only)")
     serve.add_argument("--port", type=int, default=8000, help="port (default: 8000)")
@@ -76,6 +81,16 @@ def main() -> int:
                 max_frames=args.max_frames,
                 count_line=args.count_line,
             )
+        elif args.command == "evaluate-speed":
+            from roadsense.evaluation import evaluate_speed
+
+            report = evaluate_speed(args.manifest, args.reference_csv)
+            report_json = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
+            if args.output:
+                args.output.parent.mkdir(parents=True, exist_ok=True)
+                args.output.write_text(report_json, encoding="utf-8")
+            print(report_json, end="")
+            return 0
         else:
             try:
                 import uvicorn

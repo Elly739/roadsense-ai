@@ -1,6 +1,6 @@
 # RoadSense AI
 
-RoadSense AI is a local prototype for turning prerecorded road video into reviewable traffic measurements. It will add vehicle detection and tracking, calibrated speed estimates, directional counts, and traffic summaries in stages.
+RoadSense AI is a local prototype for turning prerecorded road video into reviewable traffic measurements, including vehicle detection and tracking, directional counts, and calibrated average speed estimates.
 
 Speed values are estimates for research and planning. They are not certified measurements or suitable for enforcement.
 
@@ -81,7 +81,43 @@ Open http://127.0.0.1:8000. The dashboard lists analyses in `outputs/`, plays an
 
 ### Calibrate average segment speed
 
-Open a completed analysis and use **Calibrate average speed** below its video. Draw two lines across the same lane in the order vehicles encounter them, enter the measured road distance between the lines, and calculate. The result is the average speed over that segment for tracked vehicles that cross both gates. For the clearest timing, analyze with `--frame-stride 1`; sparse sampling increases uncertainty. The estimator currently uses original frame indices and reported FPS, so variable-frame-rate footage may have timing error. The dashboard reports speed as an estimate, never as an enforcement measurement. The supplied sample has no measured road distance, so it cannot provide a defensible speed by itself.
+The two gates are virtual tripwires. RoadSense records the crossing time for each tracked vehicle at gate A and gate B. A vehicle contributes a speed only when the **same tracking ID** crosses both gates. The elapsed time and measured road distance give average segment speed:
+
+```text
+speed (km/h) = measured distance (m) / elapsed time (s) × 3.6
+```
+
+In the dashboard, select an analysis and follow these steps:
+
+1. Choose **Place gate A** and drag a line across the full width of one lane, like a finish line.
+2. Draw gate B across that same lane farther along the vehicles’ direction of travel. The lines must intersect the same vehicle path; drawing each line across a different lane cannot produce a matched speed.
+3. Enter the actual road distance between the lines. Measure along the road; do not estimate it from pixels or the displayed image.
+4. Choose **Calculate speeds**. The results show how many tracks crossed A, B, and both, followed by per-vehicle estimates and aggregate values.
+
+Example: a vehicle takes 12.27 seconds to travel a measured 10 metres. Its estimated average speed is `10 / 12.27 × 3.6 = 2.93 km/h`. If the entered distance is only 0.1 metres, the same crossing time gives `0.03 km/h`. The input must reflect the real separation between gates.
+
+Seeing many vehicles touch a line in the video does not mean all have a speed estimate. Some may cross only one gate, and tracking IDs can change after occlusion. The supplied sample run processes only a limited number of frames by default, which can miss later crossings. For higher continuity, use `--frame-stride 1`; use `--max-frames 0` to process the whole clip, which takes longer on CPU. A sample clip without measured road distance cannot provide a defensible speed by itself.
+
+The estimator uses original frame indices and the video's reported FPS, so variable-frame-rate footage may have timing error. These speeds are estimates for research and planning, never enforcement measurements.
+
+### Compare estimates with independent measurements
+
+Speed accuracy needs independent reference measurements for the same vehicles and road segment. Create a CSV that maps each dashboard track ID to a separately measured speed:
+
+```csv
+track_id,reference_speed_kmh
+10,18.4
+24,21.0
+```
+
+Then compare only matching IDs:
+
+```powershell
+$analysisId = "replace-with-analysis-id"
+roadsense evaluate-speed "outputs\$analysisId\manifest.json" "data\speed-references.csv" --output "outputs\speed-evaluation.json"
+```
+
+The report includes matched-vehicle count, mean absolute error, signed bias, and IDs that had no match. Do not evaluate against values derived from RoadSense itself. There is no reference speed data for the bundled sample, so no accuracy claim is available yet.
 
 ## Planned pipeline
 
