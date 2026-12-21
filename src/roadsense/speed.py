@@ -88,6 +88,7 @@ def estimate_segment_speeds(
         )
 
     values = [row["speed_kmh"] for row in speeds]
+    matched_track_ids = a_by_id.keys() & b_by_id.keys()
     return {
         "method": "two_gate_average_segment_speed",
         "distance_m": round(distance_m, 3),
@@ -95,6 +96,9 @@ def estimate_segment_speeds(
         "median_kmh": round(statistics.median(values), 2) if values else None,
         "max_kmh": round(max(values), 2) if values else None,
         "sample_count": len(values),
+        "gate_a_crossings": len(a_by_id),
+        "gate_b_crossings": len(b_by_id),
+        "tracks_crossing_both_gates": len(matched_track_ids),
         "rejected_track_pairs": rejected,
         "frame_stride": frame_stride,
         "timestamp_basis": "original_frame_index / reported_fps",

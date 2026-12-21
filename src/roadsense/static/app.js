@@ -8,7 +8,7 @@ let selectedAnalysisId = null;
 let calibrationGates = { gate_a: null, gate_b: null };
 let activeGate = null;
 let dragStart = null;
-let speedSummaryAvailable = false;
+let currentSpeedSummary = null;
 let videoLoadTimer = null;
 
 function number(value) {
@@ -59,7 +59,7 @@ function showEmpty() {
   $("#flow-forward").textContent = "—";
   $("#flow-reverse").textContent = "—";
   selectedAnalysisId = null;
-  speedSummaryAvailable = false;
+  currentSpeedSummary = null;
   setDrawHint("");
   calibrationGates = { gate_a: null, gate_b: null };
   $("#distance-m").value = "";
@@ -78,7 +78,7 @@ async function loadAnalysis(id) {
   const directions = lineCount.directions || {};
   const output = processing.outputs || {};
   selectedAnalysisId = id;
-  speedSummaryAvailable = Number(processing.speed_summary?.sample_count || 0) > 0;
+  currentSpeedSummary = processing.speed_summary || null;
 
   $("#selected-title").textContent = item.input?.filename || `Analysis ${id.slice(0, 8)}`;
   $("#analysis-status").textContent = (item.status || "unknown").replaceAll("_", " ");
@@ -164,7 +164,10 @@ function renderSpeedResults(summary) {
   if (rows.length === 0) {
     count.textContent = "0 vehicles";
     empty.hidden = false;
-    empty.textContent = "No tracked vehicles crossed both gates. Check that the gates span the same lane and re-run analysis with frame stride 1 for more crossing observations.";
+    const crossedA = number(summary.gate_a_crossings || 0);
+    const crossedB = number(summary.gate_b_crossings || 0);
+    const matched = number(summary.tracks_crossing_both_gates || 0);
+    empty.textContent = `Gate A: ${crossedA} tracks crossed · Gate B: ${crossedB} · Same track across both: ${matched}. Place both tripwires across the same lane and vehicle path, with B farther along the direction of travel. Then recalculate. Frame stride 1 can help tracking continuity.`;
     summaryGrid.hidden = true;
     tableWrap.hidden = true;
     return;
@@ -382,8 +385,18 @@ video.addEventListener("loadedmetadata", () => {
   clearTimeout(videoLoadTimer);
   updateCalibrationControls();
   drawCalibration();
-  if (!speedSummaryAvailable && !calibrationGates.gate_a && !calibrationGates.gate_b) {
+  if (currentSpeedSummary && Number(currentSpeedSummary.sample_count) > 0) {
+    $("#calibration-message").className = "calibration-message success";
+    $("#calibration-message").textContent = `${currentSpeedSummary.sample_count} vehicle speeds are shown below. ${currentSpeedSummary.quality_note}`;
+  } else if (currentSpeedSummary) {
+    $("#calibration-message").className = "calibration-message";
+    $("#calibration-message").textContent = `Calculation complete: ${number(currentSpeedSummary.gate_a_crossings || 0)} tracks crossed A and ${number(currentSpeedSummary.gate_b_crossings || 0)} crossed B, but none crossed both.`;
+  } else if (!calibrationGates.gate_a && !calibrationGates.gate_b) {
+    $("#calibration-message").className = "calibration-message";
     $("#calibration-message").textContent = "Video ready. Choose Draw on video for gate A to begin.";
+  } else {
+    $("#calibration-message").className = "calibration-message";
+    $("#calibration-message").textContent = "Saved gates loaded. Adjust them if needed, enter the measured road distance, and calculate.";
   }
 });
 video.addEventListener("loadstart", () => {

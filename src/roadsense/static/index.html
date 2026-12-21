@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#0b1220" />
     <title>RoadSense AI · Traffic intelligence</title>
     <link rel="stylesheet" href="/styles.css" />
-    <link rel="stylesheet" href="/overrides.css?v=speed-results-2" />
+    <link rel="stylesheet" href="/overrides.css?v=gate-guide-1" />
   </head>
   <body>
     <div class="app-shell">
@@ -46,12 +46,16 @@
             <div class="video-meta"><span><i class="meta-dot"></i><span id="analysis-status">Waiting for analysis</span></span><span id="video-spec">Annotated video preview</span></div>
             <section class="speed-calibration" aria-labelledby="calibration-title">
               <div class="panel-heading"><div><div class="eyebrow">MEASUREMENT SETUP</div><h2 id="calibration-title">Calibrate average speed</h2></div><span class="subtle-tag">TWO-GATE METHOD</span></div>
-              <p class="calibration-help">Step 1: draw two lines across the same lane in the order vehicles pass them. Step 2: enter the measured distance between the lines. Step 3: calculate. Use a known road distance; the sample clip has no speed reference.</p>
-              <div class="gate-grid">
-                <div class="gate-control"><div class="gate-copy"><span class="gate-token gate-a">A</span><div><strong>First gate</strong><small id="gate-a-state">Not placed</small></div></div><button class="button button-secondary gate-button" id="gate-a-button" type="button" disabled>Draw on video</button></div>
-                <div class="gate-control"><div class="gate-copy"><span class="gate-token gate-b">B</span><div><strong>Second gate</strong><small id="gate-b-state">Not placed</small></div></div><button class="button button-secondary gate-button" id="gate-b-button" type="button" disabled>Draw on video</button></div>
+              <p class="calibration-help">A and B are invisible tripwires. The <strong>same tracked vehicle</strong> must cross both. RoadSense measures the time between crossings, then calculates speed = measured road distance ÷ time.</p>
+              <div class="gate-explainer" role="note">
+                <div class="gate-diagram"><span class="gate-direction">VEHICLE TRAVEL →</span><div class="gate-lane"><i class="gate-mark">A</i><span class="gate-gap">measured road distance</span><i class="gate-mark second">B</i></div></div>
+                <p>Draw each line <strong>across the full width of the same lane</strong>, like a finish line. Put B farther along that vehicle’s path. Measure the real road distance between the lines, not pixels or the screen image.</p>
               </div>
-              <div class="calibration-submit"><label for="distance-m">Distance between gates<input id="distance-m" type="number" min="0.1" max="10000" step="0.1" placeholder="e.g. 20" /><span>metres</span></label><button class="button button-primary" id="save-calibration" type="button" disabled>Calculate speed</button></div>
+              <div class="gate-grid">
+                <div class="gate-control"><div class="gate-copy"><span class="gate-token gate-a">A</span><div><strong>First tripwire</strong><small id="gate-a-state">Not placed</small></div></div><button class="button button-secondary gate-button" id="gate-a-button" type="button" disabled>Place gate A</button></div>
+                <div class="gate-control"><div class="gate-copy"><span class="gate-token gate-b">B</span><div><strong>Second tripwire</strong><small id="gate-b-state">Not placed</small></div></div><button class="button button-secondary gate-button" id="gate-b-button" type="button" disabled>Place gate B</button></div>
+              </div>
+              <div class="calibration-submit"><label for="distance-m">Measured road distance between gates<input id="distance-m" type="number" min="0.1" max="10000" step="0.1" placeholder="e.g. 15" /><span>metres</span></label><button class="button button-primary" id="save-calibration" type="button" disabled>Calculate speeds</button></div>
               <div class="calibration-message" id="calibration-message" role="status">Select an analysis with tracked vehicles to place gates.</div>
               <section class="speed-results" aria-labelledby="speed-results-title" aria-live="polite">
                 <div class="speed-results-heading"><div><div class="eyebrow">CALCULATION OUTPUT</div><h3 id="speed-results-title">Vehicle speeds</h3></div><span id="speed-result-count" class="subtle-tag">Not calculated</span></div>
@@ -93,6 +97,6 @@
         <footer class="footer"><span>RoadSense AI <b>·</b> Prototype v0.1</span><span>Estimates are for research and planning, not enforcement.</span></footer>
       </main>
     </div>
-    <script src="/app.js?v=speed-results-2" defer></script>
+    <script src="/app.js?v=gate-guide-1" defer></script>
   </body>
 </html>

@@ -79,6 +79,17 @@
   line-height: 1.6;
 }
 
+.calibration-help strong { color: #dce7f4; }
+.gate-explainer { display: grid; grid-template-columns: minmax(150px, .8fr) 1.2fr; gap: 12px; align-items: center; margin: 10px 0 12px; padding: 10px; border: 1px solid #23364a; border-radius: 7px; background: #0c1725; }
+.gate-explainer p { margin: 0; color: #93a2b5; font-size: 8px; line-height: 1.55; }
+.gate-explainer p strong { color: #d8e7f0; }
+.gate-diagram { min-width: 0; }
+.gate-direction { display: block; margin: 0 0 5px 8px; color: #6fcbd3; font-size: 7px; font-weight: 700; letter-spacing: .8px; }
+.gate-lane { position: relative; display: flex; align-items: center; justify-content: space-around; height: 30px; border-top: 5px solid #42536a; border-bottom: 5px solid #42536a; background: repeating-linear-gradient(90deg, transparent 0 15px, #718097 15px 21px, transparent 21px 34px), #152235; }
+.gate-mark { position: relative; z-index: 1; display: grid; place-items: center; width: 17px; height: 17px; border: 2px solid #f5bd63; border-radius: 50%; background: #192333; color: #ffe2ad; font-size: 8px; font-style: normal; font-weight: 800; }
+.gate-mark.second { border-color: #4bd2d5; color: #baf7f5; }
+.gate-gap { padding: 3px 6px; border-radius: 4px; background: #0a1422; color: #afbac9; font-size: 7px; text-align: center; }
+
 .gate-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -221,6 +232,7 @@
 
 @media (max-width: 560px) {
   .gate-grid { grid-template-columns: 1fr; }
+  .gate-explainer { grid-template-columns: 1fr; }
   .calibration-submit { align-items: stretch; flex-direction: column; }
   .calibration-submit label { width: 100%; }
   .calibration-submit .button { width: 100%; }
