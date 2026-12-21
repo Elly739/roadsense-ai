@@ -9,6 +9,7 @@ let calibrationGates = { gate_a: null, gate_b: null };
 let activeGate = null;
 let dragStart = null;
 let speedSummaryAvailable = false;
+let videoLoadTimer = null;
 
 function number(value) {
   return Number.isFinite(Number(value)) ? Number(value).toLocaleString() : "—";
@@ -378,6 +379,7 @@ $("#gate-a-button").addEventListener("click", () => beginGatePlacement("gate_a")
 $("#gate-b-button").addEventListener("click", () => beginGatePlacement("gate_b"));
 $("#distance-m").addEventListener("input", updateCalibrationControls);
 video.addEventListener("loadedmetadata", () => {
+  clearTimeout(videoLoadTimer);
   updateCalibrationControls();
   drawCalibration();
   if (!speedSummaryAvailable && !calibrationGates.gate_a && !calibrationGates.gate_b) {
@@ -385,17 +387,24 @@ video.addEventListener("loadedmetadata", () => {
   }
 });
 video.addEventListener("loadstart", () => {
+  clearTimeout(videoLoadTimer);
   updateCalibrationControls();
   $("#calibration-message").textContent = "Loading video preview…";
+  const loadingAnalysisId = selectedAnalysisId;
+  videoLoadTimer = setTimeout(() => {
+    if (selectedAnalysisId !== loadingAnalysisId || video.readyState >= HTMLMediaElement.HAVE_METADATA) return;
+    $("#calibration-message").className = "calibration-message error";
+    $("#calibration-message").textContent = "The preview is taking too long to load. You can still calculate with the saved gates; refresh the page before redrawing them.";
+  }, 12000);
 });
 window.addEventListener("resize", drawCalibration);
 
 $("#save-calibration").addEventListener("click", async () => {
   const distance = Number($("#distance-m").value);
   const message = $("#calibration-message");
-  if (!selectedAnalysisId || video.hidden || video.readyState < HTMLMediaElement.HAVE_METADATA) {
-    message.className = "calibration-message";
-    message.textContent = "Wait for the selected video preview to load before calculating.";
+  if (!selectedAnalysisId || video.hidden) {
+    message.className = "calibration-message error";
+    message.textContent = "Select an analysis with an annotated video before calculating.";
     return;
   }
   if (!calibrationGates.gate_a || !calibrationGates.gate_b) {
@@ -434,6 +443,7 @@ $("#save-calibration").addEventListener("click", async () => {
 });
 
 video.addEventListener("error", () => {
+  clearTimeout(videoLoadTimer);
   if (video.hidden) return;
   video.hidden = true;
   calibrationCanvas.hidden = true;
